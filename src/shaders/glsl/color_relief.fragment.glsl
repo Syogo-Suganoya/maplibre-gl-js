@@ -3,6 +3,7 @@ precision highp float;
 #endif
 
 uniform sampler2D u_image;
+uniform bool u_nearest;
 uniform vec4 u_unpack;
 uniform sampler2D u_elevation_stops;
 uniform sampler2D u_color_stops;
@@ -11,11 +12,27 @@ uniform float u_opacity;
 
 in vec2 v_pos;
 
-float getElevation(vec2 coord) {
+float getTexelElevation(ivec2 texel) {
     // Convert encoded elevation value to meters
-    vec4 data = texture(u_image, coord) * 255.0;
+    vec4 data = texelFetch(u_image, clamp(texel, ivec2(0), textureSize(u_image, 0) - 1), 0) * 255.0;
     data.a = -1.0;
     return dot(data, u_unpack);
+}
+
+// Interpolates decoded elevations: the filtering precision of some GPUs is too low for the encoded ones
+float getElevation(vec2 coord) {
+    vec2 pos = coord * vec2(textureSize(u_image, 0));
+    if (u_nearest) {
+        return getTexelElevation(ivec2(floor(pos)));
+    }
+    pos -= 0.5;
+    vec2 f = fract(pos);
+    ivec2 c = ivec2(floor(pos));
+    float tl = getTexelElevation(c);
+    float tr = getTexelElevation(c + ivec2(1, 0));
+    float bl = getTexelElevation(c + ivec2(0, 1));
+    float br = getTexelElevation(c + ivec2(1, 1));
+    return mix(mix(tl, tr, f.x), mix(bl, br, f.x), f.y);
 }
 
 float getElevationStop(int stop) {
