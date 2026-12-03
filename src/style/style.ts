@@ -913,7 +913,7 @@ export class Style extends Evented<MapEventType> {
         nextState = clone(nextState);
         nextState.layers = derefLayers(nextState.layers);
 
-        const changes = diffStyles(serializedStyle, nextState);
+        const changes = diffStyles(this._withGeoJSONUrls(serializedStyle, nextState), nextState);
         const operations = this._getOperationsToPerform(changes);
 
         if (operations.unimplemented.length > 0) {
@@ -937,6 +937,22 @@ export class Style extends Evented<MapEventType> {
         this.fire(new MapStyleLoadEvent({style: this}));
 
         return true;
+    }
+
+    /**
+     * Returns the serialized style with the URL that `nextState` gives a GeoJSON source in place of the data the
+     * source already loaded from it, so that the diff between the two does not request the URL again.
+     */
+    private _withGeoJSONUrls(serializedStyle: StyleSpecification, nextState: StyleSpecification): StyleSpecification {
+        const sources = {...serializedStyle.sources};
+        for (const [id, next] of Object.entries(nextState.sources ?? {})) {
+            const current = sources[id];
+            if (current?.type !== 'geojson' || next.type !== 'geojson' || typeof next.data !== 'string') continue;
+
+            const source = this.tileManagers[id].getSource() as GeoJSONSource;
+            if (source.isDataFromUrl(next.data)) sources[id] = {...current, data: next.data};
+        }
+        return {...serializedStyle, sources};
     }
 
     /**
