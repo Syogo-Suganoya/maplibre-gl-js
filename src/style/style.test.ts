@@ -1213,6 +1213,34 @@ describe('Style.setState', () => {
         expect(style.stylesheet).toEqual(nextState);
     });
 
+    test('does not set the data of a GeoJSON source again when its URL is unchanged and has loaded', async () => {
+        const styleWithUrl = createStyleJSON({sources: {geojson: {type: 'geojson', data: 'https://example.com/data.geojson'}}});
+        server.respondWith('https://example.com/data.geojson', JSON.stringify({type: 'FeatureCollection', features: []}));
+        server.respondImmediately = true;
+        const style = createStyle();
+        style.loadJSON(styleWithUrl);
+        await waitForEvent(style, 'data', (e) => e.dataType === 'source' && e.sourceDataType === 'content');
+        const source = style.getSource('geojson') as GeoJSONSource;
+        expect(source.serialize().data).toEqual({type: 'FeatureCollection', features: []});
+
+        expect(style.setState(styleWithUrl)).toBe(false);
+    });
+
+    test('sets the data of a GeoJSON source from its URL again when updateData has changed it', async () => {
+        const styleWithUrl = createStyleJSON({sources: {geojson: {type: 'geojson', data: 'https://example.com/data.geojson'}}});
+        server.respondWith('https://example.com/data.geojson', JSON.stringify({type: 'FeatureCollection', features: []}));
+        server.respondImmediately = true;
+        const style = createStyle();
+        style.loadJSON(styleWithUrl);
+        await waitForEvent(style, 'data', (e) => e.dataType === 'source' && e.sourceDataType === 'content');
+        const source = style.getSource('geojson') as GeoJSONSource;
+        await source.updateData({add: [{type: 'Feature', id: 1, properties: {}, geometry: {type: 'Point', coordinates: [0, 0]}}]});
+        const setData = vi.spyOn(source, 'setData');
+
+        expect(style.setState(styleWithUrl)).toBe(true);
+        expect(setData).toHaveBeenCalledWith('https://example.com/data.geojson');
+    });
+
     test('updates stylesheet according to applied transformStyle function', async () => {
         const initialState = createStyleJSON({
             sources: {
