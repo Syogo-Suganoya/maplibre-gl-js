@@ -179,6 +179,8 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         geojson: GeoJSON.GeoJSON;
         updateable: globalThis.Map<GeoJSONFeatureId, GeoJSON.Feature>;
     }>;
+    /** The URL the data was set from, until `updateData` changes the data or `setData` replaces it. */
+    private _dataUrl: string | undefined;
     _options: GeoJSONSourceInternalOptions;
     workerOptions: GeoJSONWorkerOptions;
     map: Map;
@@ -214,6 +216,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         this.setEventedParent(eventedParent);
 
         this._data = typeof options.data === 'string' ? {url: options.data} : {geojson: options.data};
+        this._dataUrl = this._data.url;
         this._options = {...options};
 
         this._collectResourceTiming = options.collectResourceTiming;
@@ -298,6 +301,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
      */
     setData(data: GeoJSON.GeoJSON | string): Promise<void> {
         this._data = typeof data === 'string' ? {url: data} : {geojson: data};
+        this._dataUrl = this._data.url;
         this._workerUpdates.replace({data});
         return this._workerUpdates.flush();
     }
@@ -317,6 +321,7 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
      * @param diff - The changes that need to be applied.
      */
     updateData(diff: GeoJSONSourceDiff): Promise<void> {
+        this._dataUrl = undefined;
         const waiting = this._getWaitingWorkerChange();
         if (waiting) {
             waiting.diff = mergeSourceDiffs(waiting.diff, diff, this._promoteIdKey);
@@ -713,6 +718,15 @@ export class GeoJSONSource extends Evented<SourceEventType> implements Source {
         this._removed = true;
         this._workerUpdates.clear();
         this.actorPromise.then(actor => actor.sendAsync({type: MessageType.removeSource, data: {type: this.type, source: this.id}}));
+    }
+
+    /**
+     * Whether this source's data is what it was given as a URL, unchanged by `updateData`.
+     * {@link GeoJSONSource.serialize} cannot tell, since it returns the data itself once the URL has loaded.
+     * @internal
+     */
+    isDataFromUrl(url: string): boolean {
+        return this._dataUrl === url;
     }
 
     serialize(): GeoJSONSourceSpecification {
