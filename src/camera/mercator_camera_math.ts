@@ -219,15 +219,18 @@ function calculateNearFarZ(metrics: CameraMetrics, cameraToSeaLevelDistance: num
 
     const farZ = (Math.cos(Math.PI / 2 - limitedPitchRadians) * topHalfMinDistance + lowestPlane) * 1.01;
 
-    // The larger the value of nearZ is
-    // - the more depth precision is available for features (good)
-    // - clipping starts appearing sooner when the camera is close to 3d features (bad)
-    //
-    // Other values work for mapbox-gl-js but deck.gl was encountering precision issues
-    // when rendering custom layers. This value was experimentally chosen and
-    // seems to solve z-fighting issues in deck.gl while not clipping buildings too close to the camera.
-    const nearZ = metrics.height / 50;
-    return {nearZ, farZ};
+    return {nearZ: getNearZ(metrics.height), farZ};
+}
+
+/**
+ * The distance from a camera to its near clipping plane, in pixels, for a viewport `height` pixels tall.
+ *
+ * The farther the plane, the more depth precision 3D layers and the terrain have, and the closer to the camera a 3D
+ * feature starts to be clipped. This distance avoids z-fighting in the custom layers of deck.gl without clipping
+ * buildings close to the camera.
+ */
+export function getNearZ(height: number): number {
+    return height / 50;
 }
 
 /** The {@link getMercatorHorizon} of the camera. */

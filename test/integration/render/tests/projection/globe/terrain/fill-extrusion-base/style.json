@@ -1,0 +1,89 @@
+{
+  "version": 8,
+  "metadata": {
+    "test": {
+      "width": 256,
+      "height": 512
+    }
+  },
+  "center": [
+    5.3,
+    52.2
+  ],
+  "zoom": 10.75,
+  "pitch": 35,
+  "bearing": 20,
+  "projection": {
+    "type": "globe"
+  },
+  "terrain": {
+    "source": "terrain",
+    "exaggeration": 1
+  },
+  "sources": {
+    "terrain": {
+      "type": "raster-dem",
+      "tiles": [
+        "local://tiles/zero-elevation-terrain-tile.png"
+      ],
+      "maxzoom": 12,
+      "tileSize": 256
+    },
+    "extrusion": {
+      "type": "geojson",
+      "data": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              5.3217,
+              52.2077
+            ],
+            [
+              5.3,
+              52.2154
+            ],
+            [
+              5.2783,
+              52.2077
+            ],
+            [
+              5.2783,
+              52.1923
+            ],
+            [
+              5.3,
+              52.1846
+            ],
+            [
+              5.3217,
+              52.1923
+            ],
+            [
+              5.3217,
+              52.2077
+            ]
+          ]
+        ]
+      }
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "black"
+      }
+    },
+    {
+      "id": "extrusion",
+      "type": "fill-extrusion",
+      "source": "extrusion",
+      "paint": {
+        "fill-extrusion-color": "#00ff00",
+        "fill-extrusion-height": 1800
+      }
+    }
+  ]
+}
